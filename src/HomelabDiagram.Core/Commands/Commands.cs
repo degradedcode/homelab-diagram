@@ -21,6 +21,7 @@ namespace HomelabDiagram.Core.Commands;
 [JsonDerivedType(typeof(SetPort), "setPort")]
 [JsonDerivedType(typeof(RemovePort), "removePort")]
 [JsonDerivedType(typeof(Connect), "connect")]
+[JsonDerivedType(typeof(FillLag), "fillLag")]
 [JsonDerivedType(typeof(Disconnect), "disconnect")]
 [JsonDerivedType(typeof(SetCable), "setCable")]
 [JsonDerivedType(typeof(SetCableWaypoints), "setCableWaypoints")]
@@ -356,6 +357,8 @@ public sealed record Connect : Command
     public required Cable Cable { get; init; }
     /// <summary>When only one end has networks set, give the other end the same ones.</summary>
     public bool ShareNetworks { get; init; }
+    /// <summary>When an end is a LAG member, plug in the rest of the LAG too (see <see cref="LagFill"/>).</summary>
+    public bool FillLag { get; init; }
     protected override string Describe() => "Connect";
 
     protected override CommandResult Run(Project p)
@@ -382,7 +385,25 @@ public sealed record Connect : Command
             if (Set(pa) && !Set(pb)) p = SetPort.CopyNetworks(p, pa, c.B);
             else if (Set(pb) && !Set(pa)) p = SetPort.CopyNetworks(p, pb, c.A);
         }
-        return CommandResult.Success(p, c.Id);
+        var created = new List<string> { c.Id };
+        if (FillLag) p = LagFill.Fill(p, c, ShareNetworks, created);
+        return CommandResult.Success(p, [.. created]);
+    }
+}
+
+/// <summary>Plugs in the rest of the LAG that <see cref="Cable"/> belongs to (see <see cref="LagFill"/>).</summary>
+public sealed record FillLag : Command
+{
+    public required string Cable { get; init; }
+    protected override string Describe() => "Connect the rest of the LAG";
+
+    protected override CommandResult Run(Project p)
+    {
+        var c = p.FindCable(Cable) ?? throw Err($"no cable '{Cable}'");
+        var created = new List<string>();
+        p = LagFill.Fill(p, c, true, created);
+        if (created.Count == 0) throw Err($"cable '{Cable}' has no LAG ports left to connect");
+        return CommandResult.Success(p, [.. created]);
     }
 }
 

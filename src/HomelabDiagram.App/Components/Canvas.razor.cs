@@ -513,7 +513,7 @@ public partial class Canvas
         var types = new[] { TypeOf(a), TypeOf(b) };
         var speed = types.Contains(PortType.Qsfp) ? "100G" : types.Contains(PortType.Sfp) ? "10G"
             : PortOf(a)?.Type == PortType.Qsfp || PortOf(b)?.Type == PortType.Qsfp ? "25G" : "1G";
-        var r = State.Dispatch(new Connect { Cable = new Cable { Id = "", A = a, B = b, Speed = speed }, ShareNetworks = true });
+        var r = State.Dispatch(new Connect { Cable = new Cable { Id = "", A = a, B = b, Speed = speed }, ShareNetworks = true, FillLag = true });
         if (r.Ok && r.Created.Count > 0) State.SelectCable(r.Created[0]);
     }
 

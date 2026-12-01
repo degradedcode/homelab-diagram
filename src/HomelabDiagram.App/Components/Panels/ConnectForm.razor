@@ -128,7 +128,7 @@
         }
         var a = new PortRef(me.Id, End(me, _from));
         var b = new PortRef(target.Id, End(target, _to));
-        cmds.Add(new Connect { Cable = new Cable { Id = "", A = a, B = b, Speed = _speed }, ShareNetworks = true });
+        cmds.Add(new Connect { Cable = new Cable { Id = "", A = a, B = b, Speed = _speed }, ShareNetworks = true, FillLag = true });
         var r = State.Dispatch(new Batch { Commands = [.. cmds], Name = "Connect" });
         if (!r.Ok) return;
         _open = false;

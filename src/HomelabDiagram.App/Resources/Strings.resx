@@ -243,6 +243,12 @@
   <data name="Connect a cable" xml:space="preserve">
     <value>Connect a cable</value>
   </data>
+  <data name="Connect the rest of LAG {0} ({1} more cables)" xml:space="preserve">
+    <value>Connect the rest of LAG {0} ({1} more cables)</value>
+  </data>
+  <data name="Connect the rest of the LAG" xml:space="preserve">
+    <value>Connect the rest of the LAG</value>
+  </data>
   <data name="Connect to…" xml:space="preserve">
     <value>Connect to…</value>
   </data>
@@ -878,6 +884,9 @@
   </data>
   <data name="Physical cable" xml:space="preserve">
     <value>Physical cable</value>
+  </data>
+  <data name="Plugs the other free ports of the bundle into the same breakout port, or into the next free ports of the LAG on the other side." xml:space="preserve">
+    <value>Plugs the other free ports of the bundle into the same breakout port, or into the next free ports of the LAG on the other side.</value>
   </data>
   <data name="Policy" xml:space="preserve">
     <value>Policy</value>

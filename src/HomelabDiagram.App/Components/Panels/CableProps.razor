@@ -24,6 +24,13 @@
                     Changed="v => SetPort(end.Node, port, port with { Untagged = v.Untagged, Tagged = [.. v.Tagged] })" />
     </section>
 }
+@if (LagFill.Missing(State.Project, Cable) is { Count: > 0 } missing)
+{
+    <section class="panel-section">
+        <button type="button" class="btn ghost" @onclick="() => State.Dispatch(new FillLag { Cable = Cable.Id })">@L["Connect the rest of LAG {0} ({1} more cables)", LagFill.LagOf(State.Project, Cable) ?? "", missing.Count]</button>
+        <p class="field-hint">@L["Plugs the other free ports of the bundle into the same breakout port, or into the next free ports of the LAG on the other side."]</p>
+    </section>
+}
 <section class="panel-section">
     <div class="button-row">
         <button type="button" class="btn ghost" disabled="@(!Cable.Manual)" @onclick="() => State.Dispatch(new SetCableWaypoints { Id = Cable.Id })">@L["Reset route"]</button>
