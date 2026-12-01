@@ -51,7 +51,7 @@ public sealed record LegendInfo(IReadOnlyList<string> Used, IReadOnlyList<string
                     if (d.Internal is not null) used.Add("internal");
                     if (d.ShowPortRow && d.Ports.Any(x => x.Untagged is not null || x.Tagged.Count > 0)) used.Add("ticks");
                     if (d.Ports.Where(x => !string.IsNullOrWhiteSpace(x.Lag)).GroupBy(x => x.Lag)
-                        .Any(lag => lag.Count(x => p.CableAt(d.Id, x.Id) is not null) >= 2)) used.Add("lag");
+                        .Any(lag => lag.Sum(x => p.CablesAt(d.Id, x.Id).Count) >= 2)) used.Add("lag");
                     break;
                 case GuestNode g:
                     if (g.Host is not null || g.Apps.Any(a => a.Host is not null)) used.Add("public");

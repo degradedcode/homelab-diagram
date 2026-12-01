@@ -81,7 +81,7 @@
 
     /// <summary>Free ports first choice, then "New port".</summary>
     private IEnumerable<(string, string)> PortOptions(Node? n) =>
-        PortsOf(n).Where(p => State.Project.CableAt(n!.Id, p.Id) is null)
+        PortsOf(n).Where(p => State.Project.PortFree(n!.Id, p.Id))
             .Select(p => (p.Id, p.Label is { } l && l != p.Id ? $"{l} ({p.Id})" : p.Id))
             .Append((NewPort, L["New port"].Value));
 
@@ -100,11 +100,9 @@
 
     private void OnState()
     {
-        if (State.TakeConnect(NodeId))
-        {
-            Open();
-            InvokeAsync(StateHasChanged);
-        }
+        // re-render on every change: the list shows port labels and cables that other panels edit
+        if (State.TakeConnect(NodeId)) Open();
+        InvokeAsync(StateHasChanged);
     }
 
     private void Open()

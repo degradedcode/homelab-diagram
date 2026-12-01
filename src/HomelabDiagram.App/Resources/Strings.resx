@@ -144,6 +144,9 @@
   <data name="Bordered area such as a DMZ; drop it on a server" xml:space="preserve">
     <value>Bordered area such as a DMZ; drop it on a server</value>
   </data>
+  <data name="Breakout lanes" xml:space="preserve">
+    <value>Breakout lanes</value>
+  </data>
   <data name="Bring to front" xml:space="preserve">
     <value>Bring to front</value>
   </data>
@@ -155,6 +158,9 @@
   </data>
   <data name="Cables and ports" xml:space="preserve">
     <value>Cables and ports</value>
+  </data>
+  <data name="Cables this port takes, e.g. 4 for a QSFP+ to 4× SFP+ breakout" xml:space="preserve">
+    <value>Cables this port takes, e.g. 4 for a QSFP+ to 4× SFP+ breakout</value>
   </data>
   <data name="Cancel" xml:space="preserve">
     <value>Cancel</value>
@@ -1284,6 +1290,9 @@
   <data name="access link, coloured by network" xml:space="preserve">
     <value>access link, coloured by network</value>
   </data>
+  <data name="breakout" xml:space="preserve">
+    <value>breakout</value>
+  </data>
   <data name="configured as pure L2 switch" xml:space="preserve">
     <value>configured as pure L2 switch</value>
   </data>
@@ -1376,6 +1385,9 @@
   </data>
   <data name="used: {0}" xml:space="preserve">
     <value>used: {0}</value>
+  </data>
+  <data name="{0} cables" xml:space="preserve">
+    <value>{0} cables</value>
   </data>
   <data name="{0} devices · {1} VMs/containers · {2} cables · {3} networks" xml:space="preserve">
     <value>{0} devices · {1} VMs/containers · {2} cables · {3} networks</value>

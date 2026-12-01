@@ -257,7 +257,8 @@ internal sealed class DeviceRenderer(Draw d)
     private SvgEl Jack(DeviceNode n, Port port, double cx, double y, double w)
     {
         var g = d.Group("jack");
-        var cable = Ctx.Project.CableAt(n.Id, port.Id);
+        var cables = Ctx.Project.CablesAt(n.Id, port.Id);
+        var cable = cables.FirstOrDefault();
         var peer = cable?.Other(n.Id) is { } o ? Ctx.Project.Find(o.Node) : null;
         var x = cx - w / 2;
         const double h = 36;
@@ -284,6 +285,14 @@ internal sealed class DeviceRenderer(Draw d)
                 g.Add(d.Fill(x + 7, y + 8, w - 14, h - 16, T.JackHole, 2));
                 g.Add(d.Fill(cx - 7, y + h - 12, 14, 3, js, 1));   // pull-tab latch
             }
+            if (port.MaxCables > 1)
+            {
+                // breakout: one mark per lane inside the jack, lit when a cable uses it
+                var lanes = port.MaxCables;
+                var pitch = Math.Min(Routing.CableRouter.BreakoutPitch, (w - 16) / lanes);
+                for (var i = 0; i < lanes; i++)
+                    g.Add(d.Fill(cx + (i - (lanes - 1) / 2.0) * pitch - 2, y + 12, 4, 7, i < cables.Count ? js : T.JackFree, 1));
+            }
             else if (port.Type == PortType.Other)
                 g.Add(d.Fill(x + 10, y + 12, w - 20, h - 24, T.JackHole, 3));
             else
@@ -291,7 +300,10 @@ internal sealed class DeviceRenderer(Draw d)
             g.Add(d.Ticks(cx, y + 41, port.Untagged, port.Tagged));
         }
         g.Add(d.Text(cx, y - 7, port.Label ?? port.Id, 11, T.Muted, 500, "middle", mono: true));
-        var below = port.Short ?? peer?.DisplayName ?? Ctx.L("free");
+        var peers = cables.Select(c => c.Other(n.Id, port.Id)?.Node).Distinct().ToList();
+        var below = port.Short
+                    ?? (cables.Count > 1 ? peers.Count == 1 && peer is not null ? $"{peer.DisplayName} ×{cables.Count}" : $"{cables.Count}× {Ctx.L("breakout")}" : null)
+                    ?? peer?.DisplayName ?? Ctx.L("free");
         g.Add(d.Text(cx, y + 73, below, 10.5, peer is null && port.Short is null ? T.Faint : T.Muted, 500, "middle",
             maxWidth: w + 22));
         return g;

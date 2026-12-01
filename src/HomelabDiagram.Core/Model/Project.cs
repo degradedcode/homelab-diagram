@@ -41,6 +41,22 @@ public sealed record Project
     public Cable? CableAt(string nodeId, string portId) =>
         Cables.Find(c => c.A.Matches(nodeId, portId) || c.B.Matches(nodeId, portId));
 
+    /// <summary>Every cable plugged into a port (more than one on a breakout port), in drawing order.</summary>
+    public List<Cable> CablesAt(string nodeId, string portId) =>
+        [.. Cables.Where(c => c.A.Matches(nodeId, portId) || c.B.Matches(nodeId, portId))];
+
+    /// <summary>The port, if the node has it.</summary>
+    public Port? PortAt(string nodeId, string portId) => Find(nodeId) switch
+    {
+        DeviceNode d => d.Ports.Find(x => x.Id == portId),
+        InternetNode i => i.Ports.Find(x => x.Id == portId),
+        _ => null,
+    };
+
+    /// <summary>The port can take another cable (a breakout port takes one per lane).</summary>
+    public bool PortFree(string nodeId, string portId) =>
+        CablesAt(nodeId, portId).Count < (PortAt(nodeId, portId)?.MaxCables ?? 1);
+
     public bool HasId(string id) =>
         Nodes.Any(n => n.Id == id) || Cables.Any(c => c.Id == id) || Vlans.Any(v => v.Id == id);
 }

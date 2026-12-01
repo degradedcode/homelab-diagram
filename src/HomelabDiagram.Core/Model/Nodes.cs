@@ -206,8 +206,13 @@ public sealed record Port
     /// <summary>Link aggregation group (LACP bond / port-channel) this port belongs to, e.g. "bond0" or "Po1".
     /// Ports of one device with the same name are drawn as one bundle.</summary>
     public string? Lag { get; init; }
+    /// <summary>Breakout: the port is split into this many lanes and takes one cable per lane
+    /// (e.g. 4 for a QSFP+ port on a 4× SFP+ breakout cable). Null or 1 = one cable.</summary>
+    public int? Breakout { get; init; }
 
     [JsonIgnore] public bool IsTrunk => Tagged.Count > 0;
+    /// <summary>How many cables the port takes.</summary>
+    [JsonIgnore] public int MaxCables => Breakout is > 1 and var n ? n : 1;
 }
 
 public sealed record HardwareItem

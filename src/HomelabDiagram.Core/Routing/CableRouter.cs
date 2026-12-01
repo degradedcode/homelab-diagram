@@ -19,6 +19,8 @@ public sealed record RoutedCable(Cable Cable, IReadOnlyList<Pt> Points, CableEnd
 public static class CableRouter
 {
     private const double FirstLane = 22, LaneGap = 20, UGap = 28, Clear = 18, Spacing = 48;   // Spacing: room for the speed tags
+    /// <summary>Distance between the cables of a breakout port where they leave its jack.</summary>
+    public const double BreakoutPitch = 13;
 
     private sealed class Pending
     {
@@ -34,13 +36,28 @@ public static class CableRouter
     public static List<RoutedCable> Route(Project p, IReadOnlyDictionary<string, NodeLayout> layouts)
     {
         var pending = new List<Pending>();
+        // breakout ports: cables at one jack leave it side by side, one lane each
+        var lanes = new Dictionary<string, List<string>>();
+        foreach (var c in p.Cables)
+            foreach (var end in new[] { c.A, c.B })
+            {
+                if (!lanes.TryGetValue(end.ToString(), out var l)) lanes[end.ToString()] = l = [];
+                l.Add(c.Id);
+            }
+        double LaneDx(PortRef r, string cable, PortAnchor anchor)
+        {
+            if (!anchor.OnRow || lanes[r.ToString()] is not { Count: > 1 } l) return 0;
+            return (l.IndexOf(cable) - (l.Count - 1) / 2.0) * BreakoutPitch;
+        }
         foreach (var c in p.Cables)
         {
             if (!TryAnchor(layouts, c.A, out var la, out var pa) || !TryAnchor(layouts, c.B, out var lb, out var pb)) continue;
-            var aTop = new CableEnd(la.Abs(pa.Top), true, pa.OnRow, c.A.Node);
-            var aBot = new CableEnd(la.Abs(pa.Bottom), false, pa.OnRow, c.A.Node);
-            var bTop = new CableEnd(lb.Abs(pb.Top), true, pb.OnRow, c.B.Node);
-            var bBot = new CableEnd(lb.Abs(pb.Bottom), false, pb.OnRow, c.B.Node);
+            var dxa = LaneDx(c.A, c.Id, pa);
+            var dxb = LaneDx(c.B, c.Id, pb);
+            var aTop = new CableEnd(la.Abs(pa.Top) with { X = la.Abs(pa.Top).X + dxa }, true, pa.OnRow, c.A.Node);
+            var aBot = new CableEnd(la.Abs(pa.Bottom) with { X = la.Abs(pa.Bottom).X + dxa }, false, pa.OnRow, c.A.Node);
+            var bTop = new CableEnd(lb.Abs(pb.Top) with { X = lb.Abs(pb.Top).X + dxb }, true, pb.OnRow, c.B.Node);
+            var bBot = new CableEnd(lb.Abs(pb.Bottom) with { X = lb.Abs(pb.Bottom).X + dxb }, false, pb.OnRow, c.B.Node);
             Pending Make(CableEnd up, CableEnd low, bool swapped, bool u) => new()
             {
                 Cable = c,
@@ -275,6 +292,7 @@ public static class CableRouter
         if (r.Side is null && r.At is null) pt = auto.Point;
         else if (r.At is { } at && (top ? anchor.SlideTop : anchor.SlideBottom) is { } range)
             pt = pt with { X = node.X + Math.Clamp(at, range.Min, range.Max) };
+        if (anchor.OnRow) pt = pt with { X = auto.Point.X };   // keeps a breakout cable's lane
         return new CableEnd(pt, top, anchor.OnRow, r.Node);
     }
 

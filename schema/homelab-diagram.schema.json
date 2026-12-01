@@ -199,6 +199,13 @@
                         "string",
                         "null"
                       ]
+                    },
+                    "breakout": {
+                      "description": "Breakout: the port is split into this many lanes and takes one cable per lane (e.g. 4 for a QSFP+ port on a 4× SFP+ breakout cable). Null or 1 = one cable.",
+                      "type": [
+                        "integer",
+                        "null"
+                      ]
                     }
                   },
                   "required": [

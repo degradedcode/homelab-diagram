@@ -98,7 +98,7 @@ public partial class Canvas
             if (!n.Bounds.Inflate(14).Contains(p)) continue;
             foreach (var a in n.Ports.Values)
             {
-                if (onlyFree && State.Project.CableAt(n.Node.Id, a.PortId) is not null) continue;
+                if (onlyFree && !State.Project.PortFree(n.Node.Id, a.PortId)) continue;
                 var hit = a.OnRow
                     ? n.Abs(new Rect(a.Top.X - 26, n.BodyTop + 22, 52, 52)).Contains(p)
                     : Dist(p, n.Abs(a.Top)) < 14 || Dist(p, n.Abs(a.Bottom)) < 14;
@@ -508,8 +508,11 @@ public partial class Canvas
             InternetNode i => i.Ports.Find(x => x.Id == r.Port),
             _ => null,
         };
-        var speed = PortOf(a)?.Type == PortType.Qsfp || PortOf(b)?.Type == PortType.Qsfp ? "100G"
-            : PortOf(a)?.Type == PortType.Sfp || PortOf(b)?.Type == PortType.Sfp ? "10G" : "1G";
+        // a breakout lane runs at the speed of the port on the other end (QSFP+ → 4× SFP+ is 10G per cable)
+        PortType? TypeOf(PortRef r) => PortOf(r) is { } x && x.MaxCables == 1 ? x.Type : null;
+        var types = new[] { TypeOf(a), TypeOf(b) };
+        var speed = types.Contains(PortType.Qsfp) ? "100G" : types.Contains(PortType.Sfp) ? "10G"
+            : PortOf(a)?.Type == PortType.Qsfp || PortOf(b)?.Type == PortType.Qsfp ? "25G" : "1G";
         var r = State.Dispatch(new Connect { Cable = new Cable { Id = "", A = a, B = b, Speed = speed }, ShareNetworks = true });
         if (r.Ok && r.Created.Count > 0) State.SelectCable(r.Created[0]);
     }

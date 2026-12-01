@@ -312,11 +312,15 @@ public sealed record SetPort : Command
         var old = ports.Find(x => x.Id == Port) ?? throw Err($"'{Node}' has no port '{Port}'");
         if (Props.ContainsKey("id")) throw Err("a port's id can't be changed");
         var updated = ProjectJson.PortFromJson(ProjectJson.Merge(ProjectJson.ToJsonObject(old), Props));
+        if (updated.Breakout is < 1 or > 16) throw Err("breakout must be 1–16 lanes");
+        var plugged = p.CablesAt(Node, Port).Count;
+        if (plugged > updated.MaxCables) throw Err($"port {Node}:{Port} has {plugged} cables; unplug some before lowering its lanes to {updated.MaxCables}");
         var list = ports.Replace(old, updated);
         CheckPorts(p, list);
         p = Replace(p, n, WithPorts(n, list));
         if (SyncPeer && (Props.ContainsKey("untagged") || Props.ContainsKey("tagged")))
-            p = CopyNetworks(p, updated, p.CableAt(Node, Port)?.Other(Node, Port));
+            foreach (var cable in p.CablesAt(Node, Port))
+                p = CopyNetworks(p, updated, cable.Other(Node, Port));
         return CommandResult.Success(p);
     }
 
@@ -365,7 +369,11 @@ public sealed record Connect : Command
             var n = Need(p, end.Node);
             var ports = PortsOf(n) ?? throw Err($"'{end.Node}' ({n.Kind}) has no ports");
             if (!ports.Any(x => x.Id == end.Port)) throw Err($"'{end.Node}' has no port '{end.Port}'");
-            if (p.CableAt(end.Node, end.Port) is { } used) throw Err($"port {end} is already used by cable '{used.Id}'");
+            if (!p.PortFree(end.Node, end.Port))
+            {
+                var at = p.CablesAt(end.Node, end.Port);
+                throw Err(at.Count == 1 ? $"port {end} is already used by cable '{at[0].Id}'" : $"all {at.Count} lanes of port {end} are in use");
+            }
         }
         p = p with { Cables = p.Cables.Add(c) };
         if (ShareNetworks && PortOf(p, c.A) is { } pa && PortOf(p, c.B) is { } pb)
