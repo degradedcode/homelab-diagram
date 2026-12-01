@@ -200,6 +200,12 @@ public partial class Canvas
         if (!_moveStart.ContainsKey(_primary)) _moveStart[_primary] = new Pt(node.X, node.Y);
     }
 
+    /// <summary>Anywhere on the internet cloud counts as its free port, so the next WAN doesn't need a pixel-exact drop.</summary>
+    private PortRef? CloudTarget(Pt p) =>
+        NodeAt(p) is { Node: InternetNode net } && net.Id != _cableFrom?.Node
+        && net.Ports.FirstOrDefault(x => State.Project.PortFree(net.Id, x.Id)) is { } free
+            ? new PortRef(net.Id, free.Id) : null;
+
     private static Pt Nearest(NodeLayout n, PortAnchor a, Pt p)
     {
         var top = n.Abs(a.Top);
@@ -220,6 +226,7 @@ public partial class Canvas
                 var t = PortAt(p, onlyFree: true);
                 _cableTarget = t is { } hit && !(hit.Node.Node.Id == _cableFrom!.Node && hit.Anchor.PortId == _cableFrom.Port)
                     ? new PortRef(hit.Node.Node.Id, hit.Anchor.PortId) : null;
+                _cableTarget ??= CloudTarget(p);
                 Rerender();
                 break;
             case Gesture.Segment:
