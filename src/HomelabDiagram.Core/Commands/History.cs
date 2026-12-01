@@ -12,7 +12,7 @@ public sealed class History(Project initial, int limit = 200)
     private readonly Stack<(Project After, string Label)> _redo = new();
     private Project? _previewBase;
 
-    public Project Current { get; private set; } = initial;
+    public Project Current { get; private set; } = InternetPorts.Spare(initial);
     public bool CanUndo => _undo.Count > 0;
     public bool CanRedo => _redo.Count > 0;
     public string? UndoLabel => _undo.Last?.Value.Label;
@@ -24,7 +24,7 @@ public sealed class History(Project initial, int limit = 200)
     public CommandResult Dispatch(Command c)
     {
         CancelPreview(raise: false);
-        var r = c.Apply(Current);
+        var r = Run(c, Current);
         if (r.Ok && !ReferenceEquals(r.Project, Current))
         {
             Push(Current, c.Label);
@@ -38,7 +38,7 @@ public sealed class History(Project initial, int limit = 200)
     public CommandResult Preview(Command c)
     {
         _previewBase ??= Current;
-        var r = c.Apply(_previewBase);
+        var r = Run(c, _previewBase);
         if (r.Ok)
         {
             Current = r.Project!;
@@ -52,7 +52,7 @@ public sealed class History(Project initial, int limit = 200)
     {
         var start = _previewBase ?? Current;
         _previewBase = null;
-        var r = c.Apply(start);
+        var r = Run(c, start);
         if (r.Ok)
         {
             if (!ReferenceEquals(r.Project, start)) Push(start, c.Label);
@@ -99,8 +99,14 @@ public sealed class History(Project initial, int limit = 200)
         _previewBase = null;
         _undo.Clear();
         _redo.Clear();
-        Current = p;
+        Current = InternetPorts.Spare(p);
         Changed?.Invoke();
+    }
+
+    private static CommandResult Run(Command c, Project p)
+    {
+        var r = c.Apply(p);
+        return r.Ok ? r with { Project = InternetPorts.Spare(r.Project!) } : r;
     }
 
     private void Push(Project before, string label)

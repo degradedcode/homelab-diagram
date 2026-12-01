@@ -10,7 +10,7 @@ The editor has three parts: the **palette** on the left (things you can add), th
 
 **Set up your networks first.** In the **Networks** tab, add your LAN and any other networks. A network can be a VLAN (give it a VLAN ID) or a plain network without tagging. Networks give cables, ports and cards their colour.
 
-**Connect ports.** Drag from a free port to another free port: a jack on a port row, or the dot on a card's top edge. Clicking a jack (without dragging) opens that port in the port table. Then set the cable's link speed in the panel, and the networks of both ends. If either end carries tagged VLANs, the cable becomes a trunk.
+**Connect ports.** Drag from a free port to another free port: a jack on a port row, or the dot on a card's top edge. Clicking a jack (without dragging) opens that port in the port table. Then set the cable's link speed in the panel, and the networks of both ends. If either end carries tagged VLANs, the cable becomes a trunk. The internet cloud takes any number of uplinks (dual WAN, failover): it always keeps one free port for the next cable.
 
 **Edit.** Click a card, chip or cable and change it in the panel on the right. Double-click (or <kbd>F2</kbd>) renames it on the canvas. Right-click opens a menu with the actions for that item.
 
