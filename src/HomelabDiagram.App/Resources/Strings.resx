@@ -111,6 +111,9 @@
   <data name="Adds the Docker badge" xml:space="preserve">
     <value>Adds the Docker badge</value>
   </data>
+  <data name="All ports ({0})" xml:space="preserve">
+    <value>All ports ({0})</value>
+  </data>
   <data name="Apps" xml:space="preserve">
     <value>Apps</value>
   </data>
@@ -170,6 +173,12 @@
   </data>
   <data name="Change colours" xml:space="preserve">
     <value>Change colours</value>
+  </data>
+  <data name="Change type to" xml:space="preserve">
+    <value>Change type to</value>
+  </data>
+  <data name="Change {0} ports" xml:space="preserve">
+    <value>Change {0} ports</value>
   </data>
   <data name="Changes apply to the canvas and to exports, and are saved in the project file. Network colours are set in the Networks tab." xml:space="preserve">
     <value>Changes apply to the canvas and to exports, and are saved in the project file. Network colours are set in the Networks tab.</value>
@@ -390,6 +399,9 @@
   <data name="Edit port" xml:space="preserve">
     <value>Edit port</value>
   </data>
+  <data name="Edit ports" xml:space="preserve">
+    <value>Edit ports</value>
+  </data>
   <data name="Edit project" xml:space="preserve">
     <value>Edit project</value>
   </data>
@@ -573,6 +585,12 @@
   <data name="KVM, IoT coordinator, printer, …" xml:space="preserve">
     <value>KVM, IoT coordinator, printer, …</value>
   </data>
+  <data name="Keep each port's type" xml:space="preserve">
+    <value>Keep each port's type</value>
+  </data>
+  <data name="Keep labels" xml:space="preserve">
+    <value>Keep labels</value>
+  </data>
   <data name="Keyboard and mouse" xml:space="preserve">
     <value>Keyboard and mouse</value>
   </data>
@@ -608,6 +626,9 @@
   </data>
   <data name="Labelled frame behind cards, e.g. a rack or a room" xml:space="preserve">
     <value>Labelled frame behind cards, e.g. a rack or a room</value>
+  </data>
+  <data name="Labels" xml:space="preserve">
+    <value>Labels</value>
   </data>
   <data name="Labels under the title" xml:space="preserve">
     <value>Labels under the title</value>
@@ -744,6 +765,9 @@
   <data name="No networks yet" xml:space="preserve">
     <value>No networks yet</value>
   </data>
+  <data name="No ports of that type." xml:space="preserve">
+    <value>No ports of that type.</value>
+  </data>
   <data name="No ports yet. Add one to plug a cable in." xml:space="preserve">
     <value>No ports yet. Add one to plug a cable in.</value>
   </data>
@@ -764,6 +788,9 @@
   </data>
   <data name="Nudge (Shift: bigger steps)" xml:space="preserve">
     <value>Nudge (Shift: bigger steps)</value>
+  </data>
+  <data name="Number them" xml:space="preserve">
+    <value>Number them</value>
   </data>
   <data name="OK" xml:space="preserve">
     <value>OK</value>
@@ -863,6 +890,9 @@
   </data>
   <data name="Ports with the same name form one LACP bundle, e.g. bond0" xml:space="preserve">
     <value>Ports with the same name form one LACP bundle, e.g. bond0</value>
+  </data>
+  <data name="Position in the list, not the label" xml:space="preserve">
+    <value>Position in the list, not the label</value>
   </data>
   <data name="Preview the diagram with your domain and SSID names hidden" xml:space="preserve">
     <value>Preview the diagram with your domain and SSID names hidden</value>
@@ -1089,6 +1119,9 @@
   <data name="Start a new, empty diagram" xml:space="preserve">
     <value>Start a new, empty diagram</value>
   </data>
+  <data name="Start at" xml:space="preserve">
+    <value>Start at</value>
+  </data>
   <data name="Start your homelab diagram" xml:space="preserve">
     <value>Start your homelab diagram</value>
   </data>
@@ -1218,6 +1251,9 @@
   <data name="Virtual machine (VM)" xml:space="preserve">
     <value>Virtual machine (VM)</value>
   </data>
+  <data name="Which ports" xml:space="preserve">
+    <value>Which ports</value>
+  </data>
   <data name="Wi-Fi access point with SSIDs" xml:space="preserve">
     <value>Wi-Fi access point with SSIDs</value>
   </data>
@@ -1277,6 +1313,9 @@
   </data>
   <data name="e.g. UPS, printer, PDU" xml:space="preserve">
     <value>e.g. UPS, printer, PDU</value>
+  </data>
+  <data name="e.g. x gives x1, x2, x3…" xml:space="preserve">
+    <value>e.g. x gives x1, x2, x3…</value>
   </data>
   <data name="free" xml:space="preserve">
     <value>free</value>
@@ -1343,6 +1382,12 @@
   </data>
   <data name="{0} items selected" xml:space="preserve">
     <value>{0} items selected</value>
+  </data>
+  <data name="{0} ports ({1})" xml:space="preserve">
+    <value>{0} ports ({1})</value>
+  </data>
+  <data name="{0} · all {1}" xml:space="preserve">
+    <value>{0} · all {1}</value>
   </data>
   <data name="{0} · port {1}" xml:space="preserve">
     <value>{0} · port {1}</value>

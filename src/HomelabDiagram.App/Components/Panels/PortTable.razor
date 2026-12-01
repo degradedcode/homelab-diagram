@@ -9,8 +9,38 @@
 <section class="panel-section">
     <div class="section-head">
         <h3>@L["Ports"] <span class="count">@Device.Ports.Count</span></h3>
-        <button type="button" class="btn ghost small" @onclick="() => _bulk = !_bulk" aria-expanded="@(_bulk ? "true" : "false")">@L["Add ports"]</button>
+        <span class="button-row">
+            @if (Device.Ports.Count > 1)
+            {
+                <button type="button" class="btn ghost small" @onclick="ToggleEdit" aria-expanded="@(_edit ? "true" : "false")">@L["Edit ports"]</button>
+            }
+            <button type="button" class="btn ghost small" @onclick="() => { _bulk = !_bulk; _edit = false; }" aria-expanded="@(_bulk ? "true" : "false")">@L["Add ports"]</button>
+        </span>
     </div>
+
+    @if (_edit && Device.Ports.Count > 1)
+    {
+        var run = EditRun();
+        <div class="bulk-add">
+            <SelectField Label="@L["Which ports"]" Value="@_scope" Options="Scopes" ValueChanged="v => { _scope = v ?? All; _from = 1; _to = null; }" />
+            <NumberField Label="@L["From port"]" Value="_from" Min="1" Max="ScopePorts().Count" Hint="@L["Position in the list, not the label"]"
+                         ValueChanged="v => _from = (int)Math.Clamp(v ?? 1, 1, ScopePorts().Count)" />
+            <NumberField Label="@L["To port"]" Value="_to ?? ScopePorts().Count" Min="1" Max="ScopePorts().Count"
+                         ValueChanged="v => _to = (int)Math.Clamp(v ?? ScopePorts().Count, 1, ScopePorts().Count)" />
+            <SelectField Label="@L["Change type to"]" Value="@_newType" Options="NewTypes" ValueChanged="v => _newType = v ?? Keep" />
+            <SelectField Label="@L["Labels"]" Value="@(_relabel ? "number" : Keep)" Options="LabelModes" ValueChanged='v => _relabel = v == "number"' />
+            @if (_relabel)
+            {
+                <TextField Label="@L["Label prefix"]" Value="@_editPrefix" Placeholder="@L["none (1, 2, 3…)"]" Hint="@L["e.g. x gives x1, x2, x3…"]" ValueChanged="v => _editPrefix = v" />
+                <NumberField Label="@L["Start at"]" Value="_start" Min="0" Max="9999" ValueChanged="v => _start = (int)Math.Clamp(v ?? 1, 0, 9999)" />
+            }
+            <p class="muted">@Preview(run)</p>
+            <div class="button-row">
+                <button type="button" class="btn ghost" @onclick="() => _edit = false">@L["Cancel"]</button>
+                <button type="button" class="btn" disabled="@(EditCommand(run) is null)" @onclick="ApplyEdit">@L["Change {0} ports", run.Count]</button>
+            </div>
+        </div>
+    }
 
     @if (_bulk)
     {
@@ -95,6 +125,59 @@
     private int _count = 4;
     private PortType _type = PortType.Rj45;
     private string? _prefix;
+
+    // ---- bulk edit (relabel / retype a run of ports)
+    private const string All = "all", Keep = "keep";
+    private bool _edit, _relabel = true;
+    private string _scope = All, _newType = Keep;
+    private string? _editPrefix;
+    private int _from = 1, _start = 1;
+    private int? _to;
+
+    private string TypeName(PortType t) => Types.First(x => x.Item1 == t.ToString()).Item2;
+
+    private IEnumerable<(string, string)> Scopes =>
+        new[] { (All, L["All ports ({0})", Device.Ports.Count].ToString()) }
+            .Concat(Device.Ports.GroupBy(p => p.Type).Select(g => (g.Key.ToString(), L["{0} ports ({1})", TypeName(g.Key), g.Count()].ToString())));
+
+    private IEnumerable<(string, string)> NewTypes => new[] { (Keep, L["Keep each port's type"].ToString()) }.Concat(Types);
+
+    private IEnumerable<(string, string)> LabelModes => [(Keep, L["Keep labels"]), ("number", L["Number them"])];
+
+    private List<Port> ScopePorts() => _scope == All ? [.. Device.Ports] : [.. Device.Ports.Where(p => p.Type.ToString() == _scope)];
+
+    private List<Port> EditRun()
+    {
+        var ports = ScopePorts();
+        if (ports.Count == 0) return [];
+        var from = Math.Clamp(_from, 1, ports.Count);
+        var to = Math.Clamp(_to ?? ports.Count, from, ports.Count);
+        return ports.GetRange(from - 1, to - from + 1);
+    }
+
+    private Command? EditCommand(List<Port> run) =>
+        PortBulk.Edit(Device.Id, run, _relabel, _editPrefix?.Trim(), _start, _newType == Keep ? null : Enum.Parse<PortType>(_newType));
+
+    private string Preview(List<Port> run)
+    {
+        if (run.Count == 0) return L["No ports of that type."];
+        var labels = run.Select((p, i) => _relabel ? PortBulk.Label(_editPrefix?.Trim(), _start, i) : p.Label ?? p.Id).ToList();
+        var shown = labels.Count <= 4 ? string.Join(", ", labels) : $"{labels[0]}, {labels[1]}, {labels[2]} … {labels[^1]}";
+        return _newType == Keep ? shown : L["{0} · all {1}", shown, Types.First(x => x.Item1 == _newType).Item2];
+    }
+
+    private void ToggleEdit()
+    {
+        _edit = !_edit;
+        _bulk = false;
+        if (_edit) (_scope, _newType, _from, _to, _start) = (All, Keep, 1, null, 1);
+    }
+
+    private void ApplyEdit()
+    {
+        if (EditCommand(EditRun()) is { } cmd) State.Dispatch(cmd);
+        _edit = false;
+    }
 
     private IEnumerable<(string, string)> Types =>
     [
