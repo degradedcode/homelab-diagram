@@ -64,7 +64,7 @@
     private string _from = NewPort, _to = NewPort, _speed = "1G";
     private string? _target;
 
-    private static readonly (string, string)[] Speeds = [("10G", "10 Gbit/s"), ("5G", "5 Gbit/s"), ("2.5G", "2.5 Gbit/s"), ("1G", "1 Gbit/s"), ("100M", "100 Mbit/s")];
+    private static readonly (string, string)[] Speeds = [("100G", "100 Gbit/s"), ("40G", "40 Gbit/s"), ("25G", "25 Gbit/s"), ("10G", "10 Gbit/s"), ("5G", "5 Gbit/s"), ("2.5G", "2.5 Gbit/s"), ("1G", "1 Gbit/s"), ("100M", "100 Mbit/s")];
 
     private Node? Node => State.Project.Find(NodeId);
 
@@ -124,7 +124,7 @@
             if (choice != NewPort) return choice;
             var ports = PortsOf(n);
             var number = ports.Count + 1;
-            var port = new Port { Id = Ids.NewPortId(ports, $"port{number}"), Label = number.ToString(), Type = _speed is "10G" or "5G" ? PortType.Sfp : PortType.Rj45 };
+            var port = new Port { Id = Ids.NewPortId(ports, $"port{number}"), Label = number.ToString(), Type = _speed is "100G" or "40G" ? PortType.Qsfp : _speed is "25G" or "10G" or "5G" ? PortType.Sfp : PortType.Rj45 };
             cmds.Add(new AddPort { Node = n.Id, Port = port });
             return port.Id;
         }

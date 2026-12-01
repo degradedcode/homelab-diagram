@@ -154,7 +154,7 @@ public sealed record VlanTableNode : Node
 public sealed record LegendNode : Node
 {
     public string Title { get; init; } = "Legend";
-    /// <summary>Rows to show, in order (trunk, access, console, logical, speed, public, internal, lan, ticks).
+    /// <summary>Rows to show, in order (trunk, access, lag, console, logical, speed, public, internal, lan, ticks).
     /// Null = automatic: a row for everything the diagram uses.</summary>
     public ImmutableList<string>? Rows { get; init; }
     /// <summary>Own text per row key, replacing the default.</summary>
@@ -165,6 +165,8 @@ public enum PortType
 {
     [JsonStringEnumMemberName("rj45")] Rj45,
     [JsonStringEnumMemberName("sfp")] Sfp,
+    /// <summary>QSFP cage (QSFP+ 40G, QSFP28 100G, QSFP-DD…): a wide fibre/DAC jack.</summary>
+    [JsonStringEnumMemberName("qsfp")] Qsfp,
     [JsonStringEnumMemberName("coax")] Coax,
     /// <summary>Any other connector (USB, serial, fiber…): a plain jack.</summary>
     [JsonStringEnumMemberName("other")] Other,
@@ -194,13 +196,16 @@ public sealed record AreaNode : Node
 public sealed record Port
 {
     public required string Id { get; init; }
-    /// <summary>Label above the jack ("1", "SFP+1", "2.5G").</summary>
+    /// <summary>Label above the jack ("1", "SFP+1", "QSFP28-1", "2.5G").</summary>
     public string? Label { get; init; }
     /// <summary>Label below the jack instead of the connected device's name.</summary>
     public string? Short { get; init; }
     public PortType Type { get; init; } = PortType.Rj45;
     public string? Untagged { get; init; }
     public ImmutableList<string> Tagged { get; init; } = [];
+    /// <summary>Link aggregation group (LACP bond / port-channel) this port belongs to, e.g. "bond0" or "Po1".
+    /// Ports of one device with the same name are drawn as one bundle.</summary>
+    public string? Lag { get; init; }
 
     [JsonIgnore] public bool IsTrunk => Tagged.Count > 0;
 }

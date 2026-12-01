@@ -508,7 +508,8 @@ public partial class Canvas
             InternetNode i => i.Ports.Find(x => x.Id == r.Port),
             _ => null,
         };
-        var speed = PortOf(a)?.Type == PortType.Sfp || PortOf(b)?.Type == PortType.Sfp ? "10G" : "1G";
+        var speed = PortOf(a)?.Type == PortType.Qsfp || PortOf(b)?.Type == PortType.Qsfp ? "100G"
+            : PortOf(a)?.Type == PortType.Sfp || PortOf(b)?.Type == PortType.Sfp ? "10G" : "1G";
         var r = State.Dispatch(new Connect { Cable = new Cable { Id = "", A = a, B = b, Speed = speed }, ShareNetworks = true });
         if (r.Ok && r.Created.Count > 0) State.SelectCable(r.Created[0]);
     }
@@ -603,12 +604,15 @@ public partial class Canvas
         if (ReferenceEquals(_cableCache.Layout, State.Layout) && _cableCache.Skip == skip) return;
         var cables = new StringBuilder();
         var labels = new StringBuilder();
+        var drawn = new List<RoutedCable>();
         foreach (var c in State.Layout.Cables)
         {
             if (moved ? _moveStart.ContainsKey(c.A.NodeId) || _moveStart.ContainsKey(c.B.NodeId) : c.Cable.Id == skip) continue;
             CableRenderer.Render(State.Layout.Ctx, c).WriteTo(cables);
             CableRenderer.Labels(State.Layout.Ctx, c)?.WriteTo(labels);
+            drawn.Add(c);
         }
+        CableRenderer.Bundles(State.Layout.Ctx, drawn)?.WriteTo(labels);
         _cableCache = (State.Layout, skip, cables.ToString(), labels.ToString());
     }
 

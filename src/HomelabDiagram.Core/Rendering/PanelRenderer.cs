@@ -120,6 +120,7 @@ internal sealed class PanelRenderer(Draw d)
         {
             "trunk" => (d.Trunk([new Pt(22, y), new Pt(72, y)], T.TrunkWidth("2.5G"), 0), Text(key)),
             "access" => (Access(y), Text(key)),
+            "lag" => (Lag(y), Text(key)),
             "console" => (d.Line([new Pt(22, y), new Pt(72, y)], T.Muted, 2, "5 5", 0, cap: "butt"), Text(key)),
             "logical" => (d.Line([new Pt(22, y), new Pt(72, y)], T.Muted, 1.8, "2 5", 0), Text(key)),
             "speed" => (Speeds(y), null),
@@ -134,6 +135,15 @@ internal sealed class PanelRenderer(Draw d)
         {
             var s = d.Group();
             for (var j = 0; j < 4; j++) s.Add(d.Line([new Pt(22 + j * 13, y), new Pt(31 + j * 13, y)], Vc(j), 3.6, r: 0, cap: "butt"));
+            return s;
+        }
+
+        SvgEl Lag(double y)
+        {
+            var s = d.Group();
+            for (var j = 0; j < 2; j++) s.Add(d.Line([new Pt(34 + j * 12, y - 10), new Pt(34 + j * 12, y + 10)], Vc(0), 3.6, r: 0, cap: "butt"));
+            s.Add(new SvgEl("ellipse").A("cx", 40).A("cy", Draw.F(y)).A("rx", 14).A("ry", 6)
+                .A("fill", "none").A("stroke", T.Trunk).A("stroke-width", 1.6));
             return s;
         }
 

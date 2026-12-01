@@ -22,6 +22,48 @@ public static class CableRenderer
         return new Look(trunk, color, trunk ? t.TrunkWidth(c.Speed) : t.SpeedWidth(c.Speed));
     }
 
+    /// <summary>
+    /// LAG bundles: where two or more cables of one link aggregation group (ports of a device sharing <see cref="Port.Lag"/>)
+    /// leave the card, a ring is drawn around them with an "LACP" tag (drawn over the nodes, after the cable labels).
+    /// </summary>
+    public static SvgEl? Bundles(RenderContext ctx, IEnumerable<RoutedCable> cables)
+    {
+        var d = new Draw(ctx);
+        var t = ctx.Theme;
+        var groups = new Dictionary<(string Node, string Lag, bool Above), List<(Pt Point, double Width)>>();
+        foreach (var rc in cables)
+        {
+            if (rc.Cable.Style != CableStyle.Physical) continue;
+            var width = LookOf(ctx, rc.Cable).Width;
+            foreach (var (end, r) in new[] { (rc.A, rc.Cable.A), (rc.B, rc.Cable.B) })
+            {
+                if (PortOf(ctx.Project, r)?.Lag is not { Length: > 0 } lag) continue;
+                // a point on the cable just outside the card: close to a port row, beyond the speed tags elsewhere
+                var off = end.OnRow ? 10 : 34;
+                var p = new Pt(end.Point.X, end.Point.Y + (end.FromAbove ? -off : off));
+                var key = (r.Node, lag, end.FromAbove);
+                if (!groups.TryGetValue(key, out var list)) groups[key] = list = [];
+                list.Add((p, width));
+            }
+        }
+        var g = d.Group("lag-bundles");
+        var any = false;
+        foreach (var ((_, lag, _), ends) in groups)
+        {
+            if (ends.Count < 2) continue;
+            var x0 = ends.Min(e => e.Point.X - e.Width / 2);
+            var x1 = ends.Max(e => e.Point.X + e.Width / 2);
+            var cy = ends.Average(e => e.Point.Y);
+            var rx = (x1 - x0) / 2 + 7;
+            var cx = (x0 + x1) / 2;
+            g.Add(new SvgEl("ellipse").A("cx", Draw.F(cx)).A("cy", Draw.F(cy)).A("rx", Draw.F(rx)).A("ry", 6)
+                .A("fill", "none").A("stroke", t.Trunk).A("stroke-width", 1.6));
+            g.Add(d.Label(cx + rx + 6, cy + 4, $"LACP · {lag}", t.Trunk, 11, "start", true));
+            any = true;
+        }
+        return any ? g : null;
+    }
+
     private static Port? PortOf(Project p, PortRef r) => p.Find(r.Node) switch
     {
         DeviceNode d => d.Ports.Find(x => x.Id == r.Port),

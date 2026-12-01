@@ -55,7 +55,9 @@ If the task is changing the editor rather than making a diagram, see [CONTRIBUTI
 
 **Colours:** `themeColors` replaces colours of the dark theme by key (`background`, `panel`, `text`, `link`, `trunk`, …, see the schema); network colours are on the networks.
 
-**Ports** (`id`, `label`, `type`: `rj45`/`sfp`/`coax`, `untagged`, `tagged`, `short`) belong to devices and the internet node. A cable connects two ports, each port takes at most one cable. VLANs are set on the ports: any tagged VLAN on either end makes the cable a trunk; otherwise it takes the untagged VLAN's colour. `speed`: `10G`, `5G`, `2.5G`, `1G`, `100M`. `style`: `physical` (default), `logical` (over the internet), `console` (KVM). `label` is optional (e.g. "LACP · dual 2.5G").
+**Ports** (`id`, `label`, `type`: `rj45`/`sfp`/`qsfp`/`coax`/`other`, `untagged`, `tagged`, `short`, `lag`) belong to devices and the internet node. A cable connects two ports, each port takes at most one cable. VLANs are set on the ports: any tagged VLAN on either end makes the cable a trunk; otherwise it takes the untagged VLAN's colour. `speed`: `100G`, `40G`, `25G`, `10G`, `5G`, `2.5G`, `1G`, `100M`. `style`: `physical` (default), `logical` (over the internet), `console` (KVM). `label` is optional (e.g. "LACP · dual 2.5G").
+
+**Link aggregation:** give the member ports of a bond the same `lag` name on each device (e.g. `"lag": "Po1"` on the switch ports, `"lag": "bond0"` on the server NICs). Two or more cabled ports with the same `lag` are drawn as one LACP bundle (a ring around the cables; a bracket over the jacks on a port row). Use `qsfp` for QSFP+ (40G) and QSFP28 (100G) cages and say which in the `label`.
 
 **Positions:** leave `x`/`y` out. The editor arranges unplaced nodes on open (panels left, then internet → ISP box → firewall → switch → devices → servers), and the user drags from there. Only top-level nodes ever have positions.
 

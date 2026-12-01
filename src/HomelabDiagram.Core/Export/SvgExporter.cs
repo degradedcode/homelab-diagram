@@ -63,5 +63,6 @@ public static class SvgExporter
             sb.Append("</g>");
         }
         foreach (var c in layout.Cables) CableRenderer.Labels(layout.Ctx, c)?.WriteTo(sb);
+        CableRenderer.Bundles(layout.Ctx, layout.Cables)?.WriteTo(sb);
     }
 }

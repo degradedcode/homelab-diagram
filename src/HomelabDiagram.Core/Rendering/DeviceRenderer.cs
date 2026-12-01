@@ -97,16 +97,29 @@ internal sealed class DeviceRenderer(Draw d)
             band = Math.Max(band, 112);
             var px = Math.Max(headerRight + 36, tabW + 24);
             PortType? prev = null;
+            var lagSpans = new Dictionary<string, (double X0, double X1, int Count)>();
             foreach (var port in rowPorts)
             {
-                var jw = port.Type switch { PortType.Sfp => 60.0, PortType.Coax or PortType.Other => 44.0, _ => 48.0 };
+                var jw = JackWidth(port.Type);
                 var pitch = jw + 10;
                 if (prev is not null && prev != port.Type) px += 12;
                 var cx = px + jw / 2;
                 body.Add(Jack(n, port, cx, B + 30, jw));
                 ports[port.Id] = new PortAnchor(port.Id, new Pt(cx, B), new Pt(cx, 0), true);   // bottom set below
+                if (!string.IsNullOrWhiteSpace(port.Lag))
+                    lagSpans[port.Lag] = lagSpans.TryGetValue(port.Lag, out var sp) ? (sp.X0, px + jw, sp.Count + 1) : (px, px + jw, 1);
                 px += pitch;
                 prev = port.Type;
+            }
+            // LAG bracket over the jacks of each bundle, with its name
+            foreach (var (lag, sp) in lagSpans)
+            {
+                const double ly = B + 12;
+                body.Add(d.Path($"M{Draw.F(sp.X0 + 2)},{Draw.F(ly + 5)} v-5 h{Draw.F(sp.X1 - sp.X0 - 4)} v5", stroke: T.Trunk, sw: 1.4));
+                var tw = d.Width(lag, 10, 600, true) + 10;
+                var mx = (sp.X0 + sp.X1) / 2;
+                body.Add(d.Fill(mx - tw / 2, ly - 7, tw, 13, fill, 3));
+                body.Add(d.Text(mx, ly + 3.5, lag, 10, T.Trunk, 600, "middle", mono: true));
             }
             minW = Math.Max(minW, px + 14);
         }
@@ -236,6 +249,11 @@ internal sealed class DeviceRenderer(Draw d)
         return new NodeLayout { Node = n, Width = width, Height = height, Element = g, Ports = ports, Regions = regions, BodyTop = B };
     }
 
+    private static double JackWidth(PortType type) => type switch
+    {
+        PortType.Qsfp => 72.0, PortType.Sfp => 60.0, PortType.Coax or PortType.Other => 44.0, _ => 48.0,
+    };
+
     private SvgEl Jack(DeviceNode n, Port port, double cx, double y, double w)
     {
         var g = d.Group("jack");
@@ -261,6 +279,11 @@ internal sealed class DeviceRenderer(Draw d)
             g.Add(d.Rect(x, y, w, h, rx: 5, fill: jf, stroke: js, sw: 1.4));
             if (port.Type == PortType.Sfp)
                 g.Add(d.Fill(x + 8, y + 9, w - 16, h - 18, T.JackHole, 2));
+            else if (port.Type == PortType.Qsfp)
+            {
+                g.Add(d.Fill(x + 7, y + 8, w - 14, h - 16, T.JackHole, 2));
+                g.Add(d.Fill(cx - 7, y + h - 12, 14, 3, js, 1));   // pull-tab latch
+            }
             else if (port.Type == PortType.Other)
                 g.Add(d.Fill(x + 10, y + 12, w - 20, h - 24, T.JackHole, 3));
             else

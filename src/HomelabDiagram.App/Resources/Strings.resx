@@ -579,8 +579,14 @@
   <data name="Kind" xml:space="preserve">
     <value>Kind</value>
   </data>
+  <data name="LACP bundle (link aggregation)" xml:space="preserve">
+    <value>LACP bundle (link aggregation)</value>
+  </data>
   <data name="LACP · dual 2.5G" xml:space="preserve">
     <value>LACP · dual 2.5G</value>
+  </data>
+  <data name="LAG / bond" xml:space="preserve">
+    <value>LAG / bond</value>
   </data>
   <data name="LAN / VPN only" xml:space="preserve">
     <value>LAN / VPN only</value>
@@ -854,6 +860,9 @@
   </data>
   <data name="Ports" xml:space="preserve">
     <value>Ports</value>
+  </data>
+  <data name="Ports with the same name form one LACP bundle, e.g. bond0" xml:space="preserve">
+    <value>Ports with the same name form one LACP bundle, e.g. bond0</value>
   </data>
   <data name="Preview the diagram with your domain and SSID names hidden" xml:space="preserve">
     <value>Preview the diagram with your domain and SSID names hidden</value>
@@ -1292,6 +1301,9 @@
   </data>
   <data name="none (1, 2, 3…)" xml:space="preserve">
     <value>none (1, 2, 3…)</value>
+  </data>
+  <data name="not bundled" xml:space="preserve">
+    <value>not bundled</value>
   </data>
   <data name="not used in this diagram" xml:space="preserve">
     <value>not used in this diagram</value>

@@ -5,13 +5,14 @@ namespace HomelabDiagram.Core.Rendering;
 /// <summary>What a legend can explain, and which of it the diagram actually uses.</summary>
 public sealed record LegendInfo(IReadOnlyList<string> Used, IReadOnlyList<string> Speeds)
 {
-    public static readonly IReadOnlyList<string> AllKeys = ["trunk", "access", "console", "logical", "speed", "public", "internal", "lan", "ticks"];
+    public static readonly IReadOnlyList<string> AllKeys = ["trunk", "access", "lag", "console", "logical", "speed", "public", "internal", "lan", "ticks"];
 
     /// <summary>English default text of a row (translate with RenderContext.L).</summary>
     public static string DefaultText(string key) => key switch
     {
         "trunk" => "802.1Q trunk (tagged VLANs)",
         "access" => "access link, coloured by network",
+        "lag" => "LACP bundle (link aggregation)",
         "console" => "console (HDMI + USB)",
         "logical" => "over the internet (not a cable)",
         "speed" => "line width = speed",
@@ -49,6 +50,8 @@ public sealed record LegendInfo(IReadOnlyList<string> Used, IReadOnlyList<string
                     if (d.Host is not null) used.Add("public");
                     if (d.Internal is not null) used.Add("internal");
                     if (d.ShowPortRow && d.Ports.Any(x => x.Untagged is not null || x.Tagged.Count > 0)) used.Add("ticks");
+                    if (d.Ports.Where(x => !string.IsNullOrWhiteSpace(x.Lag)).GroupBy(x => x.Lag)
+                        .Any(lag => lag.Count(x => p.CableAt(d.Id, x.Id) is not null) >= 2)) used.Add("lag");
                     break;
                 case GuestNode g:
                     if (g.Host is not null || g.Apps.Any(a => a.Host is not null)) used.Add("public");

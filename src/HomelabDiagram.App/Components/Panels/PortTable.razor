@@ -68,6 +68,9 @@
                         <SelectField Label="@L["Type"]" Value="@p.Type.ToString()" Options="Types"
                                      ValueChanged="v => SetPort(p, p with { Type = Enum.Parse<PortType>(v ?? nameof(PortType.Rj45)) })" />
                         <TextField Label="@L["Text under the jack"]" Value="@p.Short" Hint="@L["Default: the connected device"]" ValueChanged="v => SetPort(p, p with { Short = v })" />
+                        <TextField Label="@L["LAG / bond"]" Value="@p.Lag" Placeholder="@L["not bundled"]"
+                                   Hint="@L["Ports with the same name form one LACP bundle, e.g. bond0"]"
+                                   ValueChanged="v => SetPort(p, p with { Lag = string.IsNullOrWhiteSpace(v) ? null : v.Trim() })" />
                         <VlanPicker Label="@L["Networks"]" Vlans="State.Project.Vlans" Untagged="@p.Untagged" Tagged="p.Tagged"
                                     Changed="v => SetPort(p, p with { Untagged = v.Untagged, Tagged = [.. v.Tagged] })" />
                         <div class="item-actions">
@@ -95,7 +98,7 @@
 
     private IEnumerable<(string, string)> Types =>
     [
-        ("Rj45", "RJ45"), ("Sfp", "SFP / SFP+"), ("Coax", L["Coax"]), ("Other", L["Other (USB, serial, fiber…)"]),
+        ("Rj45", "RJ45"), ("Sfp", "SFP / SFP+ / SFP28"), ("Qsfp", "QSFP+ / QSFP28"), ("Coax", L["Coax"]), ("Other", L["Other (USB, serial, fiber…)"]),
     ];
 
     protected override void OnInitialized() => State.Changed += OnState;
@@ -174,7 +177,7 @@
         for (var i = 1; i <= _count; i++)
         {
             var label = $"{prefix}{used + i}";
-            var id = Ids.NewPortId(ports, _type switch { PortType.Sfp => $"sfp{used + i}", _ => $"{(prefix.Length > 0 ? prefix : "port")}{used + i}" });
+            var id = Ids.NewPortId(ports, _type switch { PortType.Sfp => $"sfp{used + i}", PortType.Qsfp => $"qsfp{used + i}", _ => $"{(prefix.Length > 0 ? prefix : "port")}{used + i}" });
             var port = new Port { Id = id, Label = label, Type = _type };
             ports = ports.Add(port);
             cmds.Add(new AddPort { Node = Device.Id, Port = port });

@@ -159,7 +159,7 @@
                       "type": "string"
                     },
                     "label": {
-                      "description": "Label above the jack (\"1\", \"SFP+1\", \"2.5G\").",
+                      "description": "Label above the jack (\"1\", \"SFP+1\", \"QSFP28-1\", \"2.5G\").",
                       "type": [
                         "string",
                         "null"
@@ -176,6 +176,7 @@
                       "enum": [
                         "rj45",
                         "sfp",
+                        "qsfp",
                         "coax",
                         "other"
                       ]
@@ -191,6 +192,13 @@
                       "items": {
                         "type": "string"
                       }
+                    },
+                    "lag": {
+                      "description": "Link aggregation group (LACP bond / port-channel) this port belongs to, e.g. \"bond0\" or \"Po1\". Ports of one device with the same name are drawn as one bundle.",
+                      "type": [
+                        "string",
+                        "null"
+                      ]
                     }
                   },
                   "required": [
@@ -764,7 +772,7 @@
                 "type": "string"
               },
               "rows": {
-                "description": "Rows to show, in order (trunk, access, console, logical, speed, public, internal, lan, ticks). Null = automatic: a row for everything the diagram uses.",
+                "description": "Rows to show, in order (trunk, access, lag, console, logical, speed, public, internal, lan, ticks). Null = automatic: a row for everything the diagram uses.",
                 "type": [
                   "array",
                   "null"
@@ -1000,7 +1008,7 @@
             ]
           },
           "speed": {
-            "description": "\"10G\", \"2.5G\", \"1G\", \"100M\"… (theme maps it to a width).",
+            "description": "\"100G\", \"40G\", \"25G\", \"10G\", \"2.5G\", \"1G\", \"100M\"… (theme maps it to a width).",
             "type": "string"
           },
           "style": {

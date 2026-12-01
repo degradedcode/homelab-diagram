@@ -35,7 +35,7 @@
 @code {
     [Parameter, EditorRequired] public Cable Cable { get; set; } = null!;
 
-    private static readonly (string, string)[] Speeds = [("10G", "10 Gbit/s"), ("5G", "5 Gbit/s"), ("2.5G", "2.5 Gbit/s"), ("1G", "1 Gbit/s"), ("100M", "100 Mbit/s")];
+    private static readonly (string, string)[] Speeds = [("100G", "100 Gbit/s"), ("40G", "40 Gbit/s"), ("25G", "25 Gbit/s"), ("10G", "10 Gbit/s"), ("5G", "5 Gbit/s"), ("2.5G", "2.5 Gbit/s"), ("1G", "1 Gbit/s"), ("100M", "100 Mbit/s")];
     private static readonly (string, string)[] Styles = [("Physical", N("Physical cable")), ("Logical", N("Logical (over the internet)")), ("Console", N("Console (HDMI + USB)"))];
 
     private string End(PortRef r)
