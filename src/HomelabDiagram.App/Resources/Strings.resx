@@ -714,6 +714,9 @@
   <data name="Move" xml:space="preserve">
     <value>Move</value>
   </data>
+  <data name="Move LACP tag" xml:space="preserve">
+    <value>Move LACP tag</value>
+  </data>
   <data name="Move into" xml:space="preserve">
     <value>Move into</value>
   </data>
@@ -980,6 +983,9 @@
   </data>
   <data name="Reset" xml:space="preserve">
     <value>Reset</value>
+  </data>
+  <data name="Reset LACP tag" xml:space="preserve">
+    <value>Reset LACP tag</value>
   </data>
   <data name="Reset all cable routes" xml:space="preserve">
     <value>Reset all cable routes</value>

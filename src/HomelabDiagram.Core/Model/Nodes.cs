@@ -99,6 +99,17 @@ public sealed record DeviceNode : Node
     public ImmutableList<HardwareItem> Hardware { get; init; } = [];
     public ImmutableList<Service> Services { get; init; } = [];
     public ImmutableList<Ssid> Ssids { get; init; } = [];
+    /// <summary>Hand-placed "LACP" tags of this device's LAGs. A LAG not listed gets its tag placed automatically.</summary>
+    public ImmutableList<LagTag>? LagTags { get; init; }
+}
+
+/// <summary>Where the "LACP" tag of a LAG sits: its centre, relative to the middle of the ring drawn around the bundle.</summary>
+public sealed record LagTag
+{
+    /// <summary>The LAG name (see Port.lag).</summary>
+    public required string Lag { get; init; }
+    public double Dx { get; init; }
+    public double Dy { get; init; }
 }
 
 /// <summary>Bordered area inside a device, e.g. the DMZ. Holds groups and guests laid out in columns.</summary>

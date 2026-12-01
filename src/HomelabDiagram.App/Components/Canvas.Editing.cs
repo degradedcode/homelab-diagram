@@ -39,7 +39,17 @@ public partial class Canvas
     private bool _focusRename;
 
     [JSInvokable]
-    public Task OnDoubleClick(double x, double y, string? cableId) => cableId is not null ? StartRenameCable(cableId) : StartRenameAt(new Pt(x, y));
+    public Task OnDoubleClick(double x, double y, string? cableId, string? handle)
+    {
+        // double-click a hand-placed LACP tag: back to automatic placement
+        if (handle is not null && CableRenderer.ParseHandle(handle) is var (node, lag))
+        {
+            if ((State.Project.Find(node) as DeviceNode)?.LagTags?.Exists(t => t.Lag == lag) == true)
+                State.Dispatch(new MoveLagTag { Node = node, Lag = lag });
+            return Task.CompletedTask;
+        }
+        return cableId is not null ? StartRenameCable(cableId) : StartRenameAt(new Pt(x, y));
+    }
 
     private async Task StartRenameAt(Pt p)
     {

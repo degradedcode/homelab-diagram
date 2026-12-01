@@ -1,3 +1,4 @@
+using HomelabDiagram.Core.Commands;
 using HomelabDiagram.Core.Export;
 using HomelabDiagram.Core.Layout;
 using HomelabDiagram.Core.Model;
@@ -89,5 +90,63 @@ public class LagTests
         Assert.True(both.Box.X0 > 240, $"tag at {both.Box} should clear the cable at x 240");
         var taken = CableRenderer.TagSpot(80, 150, 50, 50, false, Lines(), [new CableRenderer.Box(200, 30, 300, 70)]);
         Assert.Equal("end", taken.Anchor);
+    }
+
+    private static List<CableRenderer.BundleTag> TagsOf(Project p, bool editor = false)
+    {
+        var layout = new LayoutCache().Build(p, new RenderOptions { Redacted = false, Editor = editor });
+        return CableRenderer.Tags(layout.Ctx, layout.Cables);
+    }
+
+    [Fact]
+    public void A_dragged_lacp_tag_stays_where_it_was_put_relative_to_its_ring()
+    {
+        var p = Bonded();
+        var r = new MoveLagTag { Node = "srv", Lag = "bond0", Dx = -120, Dy = 40 }.Apply(p);
+        Assert.True(r.Ok, r.Error);
+        var tag = TagsOf(r.Project!).Single(t => t.Lag == "bond0");
+        Assert.True(tag.Manual);
+        Assert.Equal((-120.0, 40.0), (Math.Round(tag.Offset.X, 6), Math.Round(tag.Offset.Y, 6)));
+        Assert.Equal("bond0", r.Project!.Find<DeviceNode>("srv")!.LagTags!.Single().Lag);
+        Assert.Contains("\"lagTags\"", ProjectJson.Serialize(r.Project!));
+        // far from the ring: a leader line points back at it
+        Assert.NotNull(CableRenderer.Leader(tag));
+
+        // moving the server moves the tag with it
+        var srv = r.Project!.Find<DeviceNode>("srv")!;
+        var moved = new MoveNode { Id = "srv", X = srv.X!.Value + 100, Y = srv.Y!.Value }.Apply(r.Project!).Project!;
+        var after = TagsOf(moved).Single(t => t.Lag == "bond0");
+        Assert.Equal((-120.0, 40.0), (Math.Round(after.Offset.X, 6), Math.Round(after.Offset.Y, 6)));
+        Assert.Equal(Math.Round(tag.Center.X + 100, 6), Math.Round(after.Center.X, 6));
+    }
+
+    [Fact]
+    public void Resetting_a_lacp_tag_places_it_automatically_again()
+    {
+        var p = new MoveLagTag { Node = "srv", Lag = "bond0", Dx = 5, Dy = 5 }.Apply(Bonded()).Project!;
+        var back = new MoveLagTag { Node = "srv", Lag = "bond0" }.Apply(p).Project!;
+        Assert.Null(back.Find<DeviceNode>("srv")!.LagTags);
+        Assert.False(TagsOf(back).Single(t => t.Lag == "bond0").Manual);
+        Assert.DoesNotContain("lagTags", ProjectJson.Serialize(back));
+    }
+
+    [Fact]
+    public void Moving_a_lacp_tag_of_an_unknown_lag_fails()
+    {
+        Assert.False(new MoveLagTag { Node = "srv", Lag = "nope", Dx = 1, Dy = 1 }.Apply(Bonded()).Ok);
+        Assert.False(new MoveLagTag { Node = "srv", Lag = "bond0", Dx = 1 }.Apply(Bonded()).Ok);
+    }
+
+    [Fact]
+    public void Lacp_tags_are_draggable_only_in_the_editor()
+    {
+        var handle = CableRenderer.Handle("my/node", "Po 1");
+        Assert.Equal(("my/node", "Po 1"), CableRenderer.ParseHandle(handle));
+        Assert.Null(CableRenderer.ParseHandle("corner:3"));
+        var layout = new LayoutCache().Build(Bonded(), new RenderOptions { Redacted = false, Editor = true });
+        var sb = new System.Text.StringBuilder();
+        CableRenderer.Bundles(layout.Ctx, layout.Cables)!.WriteTo(sb);
+        Assert.Contains("data-handle=\"lag:srv/bond0\"", sb.ToString());
+        Assert.DoesNotContain("data-handle", SvgExporter.Export(Bonded(), new ExportOptions { Redacted = false }));
     }
 }

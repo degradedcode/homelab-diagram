@@ -410,6 +410,32 @@
                   }
                 }
               },
+              "lagTags": {
+                "description": "Hand-placed \"LACP\" tags of this device's LAGs. A LAG not listed gets its tag placed automatically.",
+                "type": [
+                  "array",
+                  "null"
+                ],
+                "items": {
+                  "description": "Where the \"LACP\" tag of a LAG sits: its centre, relative to the middle of the ring drawn around the bundle.",
+                  "type": "object",
+                  "properties": {
+                    "lag": {
+                      "description": "The LAG name (see Port.lag).",
+                      "type": "string"
+                    },
+                    "dx": {
+                      "type": "number"
+                    },
+                    "dy": {
+                      "type": "number"
+                    }
+                  },
+                  "required": [
+                    "lag"
+                  ]
+                }
+              },
               "id": {
                 "type": "string"
               },

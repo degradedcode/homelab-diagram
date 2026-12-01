@@ -22,14 +22,22 @@ public static class CableRenderer
         return new Look(trunk, color, trunk ? t.TrunkWidth(c.Speed) : t.SpeedWidth(c.Speed));
     }
 
+    /// <summary>A LAG bundle's ring and its "LACP" tag. <see cref="Center"/> is the middle of the tag.</summary>
+    public sealed record BundleTag(string Node, string Lag, bool Above, double Cx, double Cy, double Rx, Pt Center, double W, bool Manual)
+    {
+        public string Text => $"LACP · {Lag}";
+        public Pt Offset => new(Center.X - Cx, Center.Y - Cy);
+        internal Box Box => new(Center.X - W / 2, Center.Y - 10, Center.X + W / 2, Center.Y + 10);
+    }
+
     /// <summary>
     /// LAG bundles: where two or more cables of one link aggregation group (ports of a device sharing <see cref="Port.Lag"/>)
-    /// leave the card, a ring is drawn around them with an "LACP" tag (drawn over the nodes, after the cable labels).
+    /// leave the card, a ring is drawn around them with an "LACP" tag. The tag sits where the device's
+    /// <see cref="DeviceNode.LagTags"/> put it, else on the first nearby spot that covers no cable and no other tag.
     /// </summary>
-    public static SvgEl? Bundles(RenderContext ctx, IEnumerable<RoutedCable> cables)
+    public static List<BundleTag> Tags(RenderContext ctx, IEnumerable<RoutedCable> cables)
     {
         var d = new Draw(ctx);
-        var t = ctx.Theme;
         var all = cables.ToList();
         var groups = new Dictionary<(string Node, string Lag, bool Above), List<(Pt Point, double Width)>>();
         foreach (var rc in all)
@@ -47,28 +55,74 @@ public static class CableRenderer
                 list.Add((p, width));
             }
         }
-        // what a tag must not cover: every cable (with its width) and the tags already placed
-        var lines = all.Select(rc => (rc.Points, LookOf(ctx, rc.Cable).Width)).ToList();
-        var placed = new List<Box>();
-        var g = d.Group("lag-bundles");
-        var any = false;
-        foreach (var ((_, lag, above), ends) in groups)
+        var rings = groups.Where(g => g.Value.Count >= 2).Select(g =>
         {
-            if (ends.Count < 2) continue;
+            var ((node, lag, above), ends) = (g.Key, g.Value);
             var x0 = ends.Min(e => e.Point.X - e.Width / 2);
             var x1 = ends.Max(e => e.Point.X + e.Width / 2);
-            var cy = ends.Average(e => e.Point.Y);
-            var rx = (x1 - x0) / 2 + 7;
-            var cx = (x0 + x1) / 2;
-            g.Add(new SvgEl("ellipse").A("cx", Draw.F(cx)).A("cy", Draw.F(cy)).A("rx", Draw.F(rx)).A("ry", 6)
-                .A("fill", "none").A("stroke", t.Trunk).A("stroke-width", 1.6));
-            var text = $"LACP · {lag}";
-            var (x, y, anchor, box) = TagSpot(d.Width(text, 11, 500, true) + 12, cx, cy, rx, above, lines, placed);
+            var hand = (ctx.Project.Find(node) as DeviceNode)?.LagTags?.Find(t => t.Lag == lag);
+            return (Node: node, Lag: lag, Above: above, Cx: (x0 + x1) / 2, Cy: ends.Average(e => e.Point.Y), Rx: (x1 - x0) / 2 + 7,
+                    W: d.Width($"LACP · {lag}", 11, 500, true) + 12, Hand: hand);
+        }).ToList();
+        // hand-placed tags first, so the automatic ones keep clear of them too
+        var tags = rings.Where(r => r.Hand is not null)
+            .Select(r => new BundleTag(r.Node, r.Lag, r.Above, r.Cx, r.Cy, r.Rx, new Pt(r.Cx + r.Hand!.Dx, r.Cy + r.Hand.Dy), r.W, true))
+            .ToList();
+        // what an automatic tag must not cover: every cable (with its width) and the tags already placed
+        var lines = all.Select(rc => (rc.Points, LookOf(ctx, rc.Cable).Width)).ToList();
+        var placed = tags.Select(t => t.Box).ToList();
+        foreach (var r in rings.Where(r => r.Hand is null))
+        {
+            var (_, _, _, box) = TagSpot(r.W, r.Cx, r.Cy, r.Rx, r.Above, lines, placed);
             placed.Add(box);
-            g.Add(d.Label(x, y, text, t.Trunk, 11, anchor, true));
-            any = true;
+            tags.Add(new BundleTag(r.Node, r.Lag, r.Above, r.Cx, r.Cy, r.Rx, new Pt((box.X0 + box.X1) / 2, (box.Y0 + box.Y1) / 2 - 1), r.W, false));
         }
-        return any ? g : null;
+        return tags;
+    }
+
+    /// <summary>The rings and "LACP" tags of <see cref="Tags"/> (drawn over the nodes, after the cable labels).</summary>
+    public static SvgEl? Bundles(RenderContext ctx, IEnumerable<RoutedCable> cables)
+    {
+        var tags = Tags(ctx, cables);
+        if (tags.Count == 0) return null;
+        var d = new Draw(ctx);
+        var t = ctx.Theme;
+        var g = d.Group("lag-bundles");
+        foreach (var b in tags)
+        {
+            g.Add(new SvgEl("ellipse").A("cx", Draw.F(b.Cx)).A("cy", Draw.F(b.Cy)).A("rx", Draw.F(b.Rx)).A("ry", 6)
+                .A("fill", "none").A("stroke", t.Trunk).A("stroke-width", 1.6));
+            if (b.Manual && Leader(b) is var (from, to))
+                g.Add(d.Line([from, to], t.Trunk, 1, op: 0.7));
+            var label = d.Label(b.Center.X, b.Center.Y + 4, b.Text, t.Trunk, 11, "middle", true);
+            if (ctx.Options.Editor)
+                label = d.Group("lag-tag").A("data-handle", Handle(b.Node, b.Lag)).Add(label);
+            g.Add(label);
+        }
+        return g;
+    }
+
+    /// <summary>The handle id of a tag on the canvas; <see cref="ParseHandle"/> reads it back.</summary>
+    public static string Handle(string node, string lag) => $"lag:{Uri.EscapeDataString(node)}/{Uri.EscapeDataString(lag)}";
+
+    public static (string Node, string Lag)? ParseHandle(string handle)
+    {
+        if (!handle.StartsWith("lag:")) return null;
+        var parts = handle[4..].Split('/');
+        return parts.Length == 2 ? (Uri.UnescapeDataString(parts[0]), Uri.UnescapeDataString(parts[1])) : null;
+    }
+
+    /// <summary>A line from the ring to a tag that was dragged away from it; null while the tag still touches the ring.</summary>
+    internal static (Pt From, Pt To)? Leader(BundleTag b)
+    {
+        var (dx, dy) = (b.Center.X - b.Cx, b.Center.Y - b.Cy);
+        var len = Math.Sqrt(dx * dx + dy * dy);
+        if (len < 1) return null;
+        var (ux, uy) = (dx / len, dy / len);
+        var ring = 1 / Math.Sqrt(ux * ux / (b.Rx * b.Rx) + uy * uy / 36);                       // centre → ellipse edge
+        var tag = Math.Min(ux == 0 ? double.MaxValue : b.W / 2 / Math.Abs(ux), uy == 0 ? double.MaxValue : 10 / Math.Abs(uy)); // tag centre → box edge
+        if (len - tag - ring < 8) return null;
+        return (new Pt(b.Cx + ux * ring, b.Cy + uy * ring), new Pt(b.Center.X - ux * tag, b.Center.Y - uy * tag));
     }
 
     internal readonly record struct Box(double X0, double Y0, double X1, double Y1)

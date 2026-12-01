@@ -26,7 +26,7 @@ public partial class Canvas
     private const double Grid = 8;
 
     // ---- gesture state
-    private enum Gesture { None, MoveNodes, Reorder, Cable, Segment, Resize }
+    private enum Gesture { None, MoveNodes, Reorder, Cable, Segment, Resize, LagTag }
     private Gesture _gesture;
     private Pt _start;
     private bool _toggleOnClick;
@@ -47,6 +47,7 @@ public partial class Canvas
     private Rect? _ghost;
     private PortRef? _hoverPort;
     private PortRef? _pressedPort;
+    private CableRenderer.BundleTag? _lagTag;   // the LACP tag being dragged, as it was when pressed
 
     private string CursorClass => _gesture switch
     {
@@ -54,6 +55,7 @@ public partial class Canvas
         Gesture.Cable => "connecting",
         Gesture.Segment => "grabbing",
         Gesture.Resize => "ew-resize",
+        Gesture.LagTag => "grabbing",
         _ => _hoverPort is not null ? "port-hover" : "",
     };
 
@@ -132,6 +134,12 @@ public partial class Canvas
         _toggleOnClick = false;
         _menu = null;
         _alt = alt;
+        if (handle is not null && CableRenderer.ParseHandle(handle) is var (tagNode, tagLag))
+        {
+            _lagTag = CableRenderer.Tags(State.Layout.Ctx, State.Layout.Cables).FirstOrDefault(t => t.Node == tagNode && t.Lag == tagLag);
+            if (_lagTag is not null) _gesture = Gesture.LagTag;
+            return;
+        }
         if (handle is not null && (handle.StartsWith("corner:") || handle.StartsWith("end:")) && State.Selection.Cable is { } selCable)
         {
             StartRoute(selCable, handle);
@@ -221,6 +229,9 @@ public partial class Canvas
             case Gesture.Resize:
                 if (ResizeCommand(p) is { } rc) State.Preview(rc);
                 break;
+            case Gesture.LagTag:
+                State.Preview(LagTagCommand(p));
+                break;
         }
     }
 
@@ -259,6 +270,9 @@ public partial class Canvas
             case Gesture.Resize when moved:
                 if (ResizeCommand(p) is { } rc) State.Commit(rc); else State.CancelPreview();
                 break;
+            case Gesture.LagTag when moved:
+                State.Commit(LagTagCommand(p));
+                break;
         }
         ResetGesture();
     }
@@ -266,7 +280,7 @@ public partial class Canvas
     [JSInvokable]
     public void OnPointerCancel(double x, double y, bool moved)
     {
-        if (_gesture is Gesture.MoveNodes or Gesture.Resize) State.CancelPreview();
+        if (_gesture is Gesture.MoveNodes or Gesture.Resize or Gesture.LagTag) State.CancelPreview();
         _gesture = Gesture.None;
         ResetGesture();
     }
@@ -284,7 +298,15 @@ public partial class Canvas
         _moveOffset = null;
         _routePart = null;
         _pressedId = null;
+        _lagTag = null;
         Rerender();
+    }
+
+    /// <summary>The LACP tag dragged by the pointer: where it was, moved as far as the pointer moved.</summary>
+    private MoveLagTag LagTagCommand(Pt p)
+    {
+        var t = _lagTag!;
+        return new MoveLagTag { Node = t.Node, Lag = t.Lag, Dx = t.Offset.X + p.X - _start.X, Dy = t.Offset.Y + p.Y - _start.Y };
     }
 
     [JSInvokable]

@@ -32,6 +32,7 @@ namespace HomelabDiagram.Core.Commands;
 [JsonDerivedType(typeof(SetRedaction), "setRedaction")]
 [JsonDerivedType(typeof(AddIcon), "addIcon")]
 [JsonDerivedType(typeof(SetThemeColors), "setThemeColors")]
+[JsonDerivedType(typeof(MoveLagTag), "moveLagTag")]
 [JsonDerivedType(typeof(Batch), "batch")]
 public abstract record Command
 {
@@ -208,6 +209,28 @@ public sealed record MoveNode : Command
         if (n.Parent is not null) throw Err($"'{Id}' is inside '{n.Parent}'; only top-level nodes have positions");
         if (!double.IsFinite(X) || !double.IsFinite(Y)) throw Err("position must be finite");
         return CommandResult.Success(Replace(p, n, n with { X = X, Y = Y }));
+    }
+}
+
+/// <summary>Places the "LACP" tag of a LAG by hand (offset of its centre from the middle of the bundle ring), or back to automatic.</summary>
+public sealed record MoveLagTag : Command
+{
+    public required string Node { get; init; }
+    public required string Lag { get; init; }
+    /// <summary>Null (both) = place the tag automatically again.</summary>
+    public double? Dx { get; init; }
+    public double? Dy { get; init; }
+    protected override string Describe() => Dx is null ? "Reset LACP tag" : "Move LACP tag";
+
+    protected override CommandResult Run(Project p)
+    {
+        if (Need(p, Node) is not DeviceNode d) throw Err($"'{Node}' is not a device");
+        if (!d.Ports.Any(x => x.Lag == Lag)) throw Err($"'{Node}' has no LAG '{Lag}'");
+        if (Dx is null != Dy is null) throw Err("give both dx and dy, or neither");
+        if (Dx is { } x && Dy is { } y && (!double.IsFinite(x) || !double.IsFinite(y))) throw Err("offset must be finite");
+        var tags = (d.LagTags ?? []).RemoveAll(t => t.Lag == Lag);
+        if (Dx is { } dx && Dy is { } dy) tags = tags.Add(new LagTag { Lag = Lag, Dx = Math.Round(dx, 1), Dy = Math.Round(dy, 1) });
+        return CommandResult.Success(Replace(p, d, d with { LagTags = tags.Count == 0 ? null : tags }));
     }
 }
 
