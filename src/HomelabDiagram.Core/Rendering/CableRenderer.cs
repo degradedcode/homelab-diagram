@@ -30,8 +30,9 @@ public static class CableRenderer
     {
         var d = new Draw(ctx);
         var t = ctx.Theme;
+        var all = cables.ToList();
         var groups = new Dictionary<(string Node, string Lag, bool Above), List<(Pt Point, double Width)>>();
-        foreach (var rc in cables)
+        foreach (var rc in all)
         {
             if (rc.Cable.Style != CableStyle.Physical) continue;
             var width = LookOf(ctx, rc.Cable).Width;
@@ -46,9 +47,12 @@ public static class CableRenderer
                 list.Add((p, width));
             }
         }
+        // what a tag must not cover: every cable (with its width) and the tags already placed
+        var lines = all.Select(rc => (rc.Points, LookOf(ctx, rc.Cable).Width)).ToList();
+        var placed = new List<Box>();
         var g = d.Group("lag-bundles");
         var any = false;
-        foreach (var ((_, lag, _), ends) in groups)
+        foreach (var ((_, lag, above), ends) in groups)
         {
             if (ends.Count < 2) continue;
             var x0 = ends.Min(e => e.Point.X - e.Width / 2);
@@ -58,10 +62,67 @@ public static class CableRenderer
             var cx = (x0 + x1) / 2;
             g.Add(new SvgEl("ellipse").A("cx", Draw.F(cx)).A("cy", Draw.F(cy)).A("rx", Draw.F(rx)).A("ry", 6)
                 .A("fill", "none").A("stroke", t.Trunk).A("stroke-width", 1.6));
-            g.Add(d.Label(cx + rx + 6, cy + 4, $"LACP · {lag}", t.Trunk, 11, "start", true));
+            var text = $"LACP · {lag}";
+            var (x, y, anchor, box) = TagSpot(d.Width(text, 11, 500, true) + 12, cx, cy, rx, above, lines, placed);
+            placed.Add(box);
+            g.Add(d.Label(x, y, text, t.Trunk, 11, anchor, true));
             any = true;
         }
         return any ? g : null;
+    }
+
+    internal readonly record struct Box(double X0, double Y0, double X1, double Y1)
+    {
+        public bool Overlaps(Box o) => X0 < o.X1 && o.X0 < X1 && Y0 < o.Y1 && o.Y0 < Y1;
+
+        /// <summary>Whether the segment a–b, drawn <paramref name="pad"/> thick on each side, touches the box.</summary>
+        public bool Hits(Pt a, Pt b, double pad)
+        {
+            var e = new Box(X0 - pad, Y0 - pad, X1 + pad, Y1 + pad);
+            // clip the segment against the box (Liang–Barsky)
+            double t0 = 0, t1 = 1, dx = b.X - a.X, dy = b.Y - a.Y;
+            foreach (var (p, q) in new[] { (-dx, a.X - e.X0), (dx, e.X1 - a.X), (-dy, a.Y - e.Y0), (dy, e.Y1 - a.Y) })
+            {
+                if (p == 0) { if (q < 0) return false; continue; }
+                var r = q / p;
+                if (p < 0) { if (r > t1) return false; t0 = Math.Max(t0, r); }
+                else { if (r < t0) return false; t1 = Math.Min(t1, r); }
+            }
+            return true;
+        }
+    }
+
+    /// <summary>
+    /// Where a bundle's tag goes: right of the ring, else left of it, else away from the card, else further out to the
+    /// right; the first spot that covers no cable and no other tag wins.
+    /// </summary>
+    internal static (double X, double Y, string Anchor, Box Box) TagSpot(double w, double cx, double cy, double rx, bool above,
+        List<(IReadOnlyList<Pt> Points, double Width)> lines, List<Box> placed)
+    {
+        const double h = 20, gap = 6;
+        var outward = above ? cy - 6 - gap - h : cy + 6 + gap; // top of a tag just beyond the ring, away from the card
+        var spots = new List<(double X, double Y, string Anchor, Box Box)>
+        {
+            (cx + rx + gap, cy + 4, "start", new Box(cx + rx + gap, cy - 9, cx + rx + gap + w, cy + 11)),
+            (cx - rx - gap, cy + 4, "end", new Box(cx - rx - gap - w, cy - 9, cx - rx - gap, cy + 11)),
+            (cx, outward + 13, "middle", new Box(cx - w / 2, outward, cx + w / 2, outward + h)),
+        };
+        for (var i = 1; i <= 12; i++)
+        {
+            var x = cx + rx + gap + i * 24;
+            spots.Add((x, cy + 4, "start", new Box(x, cy - 9, x + w, cy + 11)));
+        }
+        foreach (var s in spots)
+            if (!placed.Any(s.Box.Overlaps) && !lines.Any(l => Crosses(s.Box, l.Points, l.Width / 2 + 2)))
+                return s;
+        return spots[0];
+    }
+
+    private static bool Crosses(Box b, IReadOnlyList<Pt> pts, double pad)
+    {
+        for (var i = 1; i < pts.Count; i++)
+            if (b.Hits(pts[i - 1], pts[i], pad)) return true;
+        return false;
     }
 
     private static Port? PortOf(Project p, PortRef r) => p.Find(r.Node) switch

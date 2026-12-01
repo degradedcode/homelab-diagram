@@ -22,50 +22,69 @@
                 {
                     <p class="field-error" role="alert">@_error</p>
                 }
-                @if (IconStore.BundledNames.Any(Matches))
+                @* while searching, the service icons are what people look for: show them first *@
+                @if (Query.Trim().Length > 0)
                 {
-                    <h3 class="subhead">@L["Built in"]</h3>
-                    <div class="icon-grid">
-                        @foreach (var name in IconStore.BundledNames.Where(Matches))
-                        {
-                            <button type="button" class="icon-cell" title="@name" @onclick="() => Choose(name)">
-                                <img src="@IconStore.DataUri(State.Project, name)" alt="" />
-                                <span>@name.Replace("glyph-", "")</span>
-                            </button>
-                        }
-                    </div>
+                    @Dashboard
+                    @BuiltIn
                 }
-                <h3 class="subhead">dashboard-icons @if (_index is not null) { <span class="count">@_index.Count</span> }</h3>
-                @if (_index is null && _error is null)
+                else
                 {
-                    <div class="loading" role="status"><span class="spinner"></span> @L["Loading the icon list…"]</div>
+                    @BuiltIn
+                    @Dashboard
                 }
-                else if (_results.Count == 0 && _index is not null)
-                {
-                    <p class="muted">@L["No icon matches “{0}”.", Query]</p>
-                }
-                <div class="icon-grid">
-                    @foreach (var name in _results)
-                    {
-                        <button type="button" class="icon-cell" title="@name" disabled="@(_busy is not null)" @onclick="() => Choose(name)">
-                            @if (_busy == name)
-                            {
-                                <span class="spinner"></span>
-                            }
-                            else
-                            {
-                                <img src="@IconService.PreviewUrl(name)" alt="" loading="lazy" />
-                            }
-                            <span>@name</span>
-                        </button>
-                    }
-                </div>
             </div>
         </div>
     </div>
 }
 
 @code {
+    private RenderFragment BuiltIn => __builder =>
+    {
+        if (IconStore.BundledNames.Any(Matches))
+        {
+            <h3 class="subhead">@L["Built in"]</h3>
+            <div class="icon-grid">
+                @foreach (var name in IconStore.BundledNames.Where(Matches))
+                {
+                    <button type="button" class="icon-cell" title="@name" @onclick="() => Choose(name)">
+                        <img src="@IconStore.DataUri(State.Project, name)" alt="" />
+                        <span>@name.Replace("glyph-", "")</span>
+                    </button>
+                }
+            </div>
+        }
+    };
+
+    private RenderFragment Dashboard => __builder =>
+    {
+        <h3 class="subhead">dashboard-icons @if (_index is not null) { <span class="count">@_index.Count</span> }</h3>
+        if (_index is null && _error is null)
+        {
+            <div class="loading" role="status"><span class="spinner"></span> @L["Loading the icon list…"]</div>
+        }
+        else if (_results.Count == 0 && _index is not null)
+        {
+            <p class="muted">@L["No icon matches “{0}”.", Query]</p>
+        }
+        <div class="icon-grid">
+            @foreach (var name in _results)
+            {
+                <button type="button" class="icon-cell" title="@name" disabled="@(_busy is not null)" @onclick="() => Choose(name)">
+                    @if (_busy == name)
+                    {
+                        <span class="spinner"></span>
+                    }
+                    else
+                    {
+                        <img src="@IconService.PreviewUrl(name)" alt="" loading="lazy" />
+                    }
+                    <span>@name</span>
+                </button>
+            }
+        </div>
+    };
+
     private string Query { get; set; } = "";
     private IReadOnlyList<string>? _index;
     private List<string> _results = [];

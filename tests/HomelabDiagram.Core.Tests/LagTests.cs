@@ -67,4 +67,27 @@ public class LagTests
         Assert.True(t.SpeedWidth("40G") > t.SpeedWidth("25G"));
         Assert.True(t.SpeedWidth("25G") > t.SpeedWidth("10G"));
     }
+
+    // ring around x 100–200 at y 50, card above it (cables leave downwards)
+    private static List<(IReadOnlyList<Pt>, double)> Lines(params double[] xs) =>
+        [.. xs.Select(x => ((IReadOnlyList<Pt>)[new Pt(x, 0), new Pt(x, 400)], 4.0))];
+
+    [Fact]
+    public void The_lacp_tag_sits_right_of_the_ring_when_that_is_clear()
+    {
+        var (x, _, anchor, _) = CableRenderer.TagSpot(80, 150, 50, 50, false, Lines(), []);
+        Assert.Equal(("start", 206.0), (anchor, x));
+    }
+
+    [Fact]
+    public void The_lacp_tag_moves_off_a_cable_that_runs_past_the_ring()
+    {
+        var (_, _, anchor, box) = CableRenderer.TagSpot(80, 150, 50, 50, false, Lines(240), []);
+        Assert.Equal("end", anchor); // left of the ring
+        Assert.True(box.X1 <= 94);
+        var both = CableRenderer.TagSpot(80, 150, 50, 50, false, Lines(60, 240, 150), []);
+        Assert.True(both.Box.X0 > 240, $"tag at {both.Box} should clear the cable at x 240");
+        var taken = CableRenderer.TagSpot(80, 150, 50, 50, false, Lines(), [new CableRenderer.Box(200, 30, 300, 70)]);
+        Assert.Equal("end", taken.Anchor);
+    }
 }
