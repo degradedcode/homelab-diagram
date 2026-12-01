@@ -85,8 +85,10 @@ export function init(svgEl, viewportEl, dotnetRef) {
 
   svg.addEventListener('dblclick', e => {
     const p = toDiagram(e.clientX, e.clientY);
-    const cable = e.target.closest?.('[data-cable]')?.getAttribute('data-cable') ?? null;
-    const handle = e.target.closest?.('[data-handle]')?.getAttribute('data-handle') ?? null;
+    // pointer capture (set on pointerdown) retargets the click to the svg: look up what is under the pointer
+    const t = document.elementFromPoint(e.clientX, e.clientY) ?? e.target;
+    const cable = t.closest?.('[data-cable]')?.getAttribute('data-cable') ?? null;
+    const handle = t.closest?.('[data-handle]')?.getAttribute('data-handle') ?? null;
     dotnet.invokeMethodAsync('OnDoubleClick', p.x, p.y, cable, handle);
   });
 
